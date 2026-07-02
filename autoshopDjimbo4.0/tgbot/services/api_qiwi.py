@@ -152,7 +152,7 @@ class QiwiAPI:
                 <b>🥝 QIWI кошелёк полностью функционирует ✅</b>
                 ➖➖➖➖➖➖➖➖➖➖
                 ▪️ Кошелёк: <code>{self.login}</code>
-                ▪️ Токен: <code>{self.token}</code>
+                ▪️ Токен: <code>{self.token[:6]}***{self.token[-4:]}</code>
                 ▪️ Лимиты: <code>{text_limit}</code>
                 ▪️ Идентификация: <code>{text_identification}</code>
                 ▪️ СМС оповещения: <code>{text_notification}</code>
@@ -258,7 +258,7 @@ class QiwiAPI:
         session = await self.arSession.get_session()
 
         try:
-            response = await session.get(url, params=params, headers=self.headers, ssl=False)
+            response = await session.get(url, params=params, headers=self.headers)
             response_data = json.loads((await response.read()).decode())
 
             if response.status == 200:

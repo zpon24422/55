@@ -1,5 +1,6 @@
 # - *- coding: utf- 8 - *-
 import configparser
+import os
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -7,10 +8,11 @@ BOT_CONFIG = configparser.ConfigParser()
 BOT_CONFIG.read("settings.ini")
 
 # Образы и конфиги
-BOT_TOKEN = BOT_CONFIG['settings']['token'].strip().replace(' ', '')  # Токен бота
+BOT_TOKEN = os.getenv('BOT_TOKEN') or BOT_CONFIG['settings']['token'].strip().replace(' ', '')  # Токен бота
 BOT_TIMEZONE = "Europe/Moscow"  # Временная зона бота
 BOT_SCHEDULER = AsyncIOScheduler(timezone=BOT_TIMEZONE)  # Образ шедулера
 BOT_VERSION = 4.0  # Версия бота
+YOOMONEY_CLIENT_ID = os.getenv('YOOMONEY_CLIENT_ID', 'DC7FFCDA285C720D958E6EB6FB4910335C186CB6C8539A1686B5E109128562AB')
 
 # Пути к файлам
 PATH_DATABASE = "tgbot/data/database.db"  # Путь к БД

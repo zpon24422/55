@@ -58,6 +58,10 @@ async def functions_search_get(message: Message, bot: Bot, state: FSM, arSession
     if find_data.startswith("@"):
         find_data = find_data[1:]
 
+    get_user = None
+    get_refill = None
+    get_purchase = None
+
     if find_data.isdigit():
         get_user = Userx.get(user_id=find_data)
         get_refill = Refillx.get(refill_receipt=find_data)

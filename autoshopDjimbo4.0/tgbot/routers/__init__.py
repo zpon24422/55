@@ -14,10 +14,15 @@ def register_all_routers(dp: Dispatcher):
     dp.callback_query.filter(F.message.chat.type == "private")  # Работа бота только в личке - колбэки
 
     admin_menu.router.message.filter(IsAdmin())  # Работа роутера только для админов
+    admin_menu.router.callback_query.filter(IsAdmin())
     admin_functions.router.message.filter(IsAdmin())  # Работа роутера только для админов
+    admin_functions.router.callback_query.filter(IsAdmin())
     admin_payment.router.message.filter(IsAdmin())  # Работа роутера только для админов
+    admin_payment.router.callback_query.filter(IsAdmin())
     admin_settings.router.message.filter(IsAdmin())  # Работа роутера только для админов
+    admin_settings.router.callback_query.filter(IsAdmin())
     admin_products.router.message.filter(IsAdmin())  # Работа роутера только для админов
+    admin_products.router.callback_query.filter(IsAdmin())
 
     # Подключение обязательных роутеров
     dp.include_router(main_errors.router)  # Роутер ошибки
