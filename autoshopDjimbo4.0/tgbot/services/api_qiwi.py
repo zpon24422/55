@@ -272,9 +272,9 @@ class QiwiAPI:
             await self.error_wallet_user()
             await self.error_wallet_admin("CERTIFICATE_VERIFY_FAILED")
 
-            return False, "CERTIFICATE_VERIFY_FAILED", response.status
+            return False, "CERTIFICATE_VERIFY_FAILED", "CERTIFICATE_VERIFY_FAILED"
         except Exception as ex:
             await self.error_wallet_user()
             await self.error_wallet_admin(str(ex))
 
-            return False, str(ex), response.status
+            return False, str(ex), 0

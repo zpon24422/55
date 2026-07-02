@@ -171,7 +171,7 @@ async def settings_faq_get(message: Message, bot: Bot, state: FSM, arSession: AR
 
     try:
         await (await message.answer(get_message)).delete()
-    except:
+    except Exception:
         return await message.answer(
             "<b>❌ Ошибка синтаксиса HTML.</b>\n"
             "❔ Введите новый текст для FAQ",

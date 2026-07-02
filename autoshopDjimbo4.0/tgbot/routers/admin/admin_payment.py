@@ -139,8 +139,8 @@ async def payment_yoomoney_edit_token(message: Message, bot: Bot, state: FSM, ar
 
     try:
         get_code = get_code[get_code.index("code=") + 5:].replace(" ", "")
-    except:
-        ...
+    except ValueError:
+        pass
 
     status, token, response = await YoomoneyAPI(
         bot=bot,

@@ -63,6 +63,8 @@ async def check_bot_username(bot: Bot):
 
 # Автобэкапы БД для админов
 async def autobackup_admin(bot: Bot):
+    from tgbot.utils.misc.bot_logging import bot_logger as backup_logger
+
     for admin in get_admins():
         try:
             await bot.send_document(
@@ -71,12 +73,14 @@ async def autobackup_admin(bot: Bot):
                 caption=f"<b>📦 #BACKUP | <code>{get_date(full=False)}</code></b>",
                 disable_notification=True,
             )
-        except:
-            ...
+        except Exception as ex:
+            backup_logger.warning(f"Failed to send backup to admin {admin}: {ex}")
 
 
 # Автоматическая проверка обновления каждые 24 часа
 async def check_update(bot: Bot, arSession: ARS):
+    from tgbot.utils.misc.bot_logging import bot_logger as update_logger
+
     session = await arSession.get_session()
 
     try:
@@ -95,11 +99,13 @@ async def check_update(bot: Bot, arSession: ARS):
                 """),
             )
     except Exception as ex:
-        print(f"myError check update: {ex}")
+        update_logger.error(f"Failed to check for updates: {ex}")
 
 
 # Расссылка админам о критических ошибках и обновлениях
 async def check_mail(bot: Bot, arSession: ARS):
+    from tgbot.utils.misc.bot_logging import bot_logger as mail_logger
+
     session = await arSession.get_session()
 
     try:
@@ -116,7 +122,7 @@ async def check_mail(bot: Bot, arSession: ARS):
                 """),
             )
     except Exception as ex:
-        print(f"myError check mail: {ex}")
+        mail_logger.error(f"Failed to check mail notifications: {ex}")
 
 
 # Вставка тэгов юзера в текст
@@ -135,6 +141,8 @@ def insert_tags(user_id: Union[int, str], text: str) -> str:
 
 # Загрузка текста на текстовый хостинг
 async def upload_text(arSession: ARS, text: str) -> str:
+    from tgbot.utils.misc.bot_logging import bot_logger as upload_logger
+
     session = await arSession.get_session()
 
     spare_pass = False
@@ -148,16 +156,21 @@ async def upload_text(arSession: ARS, text: str) -> str:
 
         get_link = response.url
         if "create" in str(get_link): spare_pass = True
-    except:
+    except Exception as ex:
+        upload_logger.warning(f"Primary paste service failed, using fallback: {ex}")
         spare_pass = True
 
     if spare_pass:
-        response = await session.post(
-            "https://www.friendpaste.com",
-            json={'language': 'text', 'title': '', 'snippet': text},
-        )
+        try:
+            response = await session.post(
+                "https://www.friendpaste.com",
+                json={'language': 'text', 'title': '', 'snippet': text},
+            )
 
-        get_link = json.loads((await response.read()).decode())['url']
+            get_link = json.loads((await response.read()).decode())['url']
+        except Exception as ex:
+            upload_logger.error(f"All paste services failed: {ex}")
+            raise
 
     return get_link
 
