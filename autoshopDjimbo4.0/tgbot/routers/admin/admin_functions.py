@@ -58,6 +58,10 @@ async def functions_search_get(message: Message, bot: Bot, state: FSM, arSession
     if find_data.startswith("@"):
         find_data = find_data[1:]
 
+    get_user = None
+    get_refill = None
+    get_purchase = None
+
     if find_data.isdigit():
         get_user = Userx.get(user_id=find_data)
         get_refill = Refillx.get(refill_receipt=find_data)
@@ -72,9 +76,6 @@ async def functions_search_get(message: Message, bot: Bot, state: FSM, arSession
         )
 
     await state.clear()
-
-    if get_user is not None:
-        return await open_profile_admin(bot, message.from_user.id, get_user)
 
     if get_user is not None:
         return await open_profile_admin(bot, message.from_user.id, get_user)
@@ -96,7 +97,7 @@ async def functions_mail_get(message: Message, bot: Bot, state: FSM, arSession: 
 
     try:
         await (await message.answer(message.text)).delete()
-    except:
+    except Exception:
         return await message.answer(
             "<b>❌ Ошибка синтаксиса HTML.</b>\n"
             "📢 Введите текст для рассылки пользователям.\n"
@@ -142,7 +143,7 @@ async def functions_mail_make(bot: Bot, text: str, call: CallbackQuery):
         try:
             await bot.send_message(user.user_id, text)
             users_receive += 1
-        except:
+        except Exception:
             users_block += 1
 
         users_count += 1
@@ -256,8 +257,10 @@ async def functions_profile_balance_add_get(message: Message, bot: Bot, state: F
             user_id,
             f"<b>💰 Вам было выдано <code>{message.text}₽</code></b>",
         )
-    except:
-        ...
+    except Exception:
+        await message.answer(
+            f"⚠️ Не удалось уведомить пользователя. Возможно он заблокировал бота."
+        )
 
     await message.answer(
         f"👤 Пользователь: <a href='tg://user?id={get_user.user_id}'>{get_user.user_name}</a>\n"
@@ -349,7 +352,7 @@ async def functions_profile_user_message_get(message: Message, bot: Bot, state: 
 
     try:
         await bot.send_message(user_id, get_message)
-    except:
+    except Exception:
         await message.answer(
             f"👤 Пользователь: <a href='tg://user?id={get_user.user_id}'>{get_user.user_name}</a>\n"
             f"❌ Не удалось отправить сообщение. Возможно пользователь заблокировал бота."

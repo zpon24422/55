@@ -126,6 +126,9 @@ class YoomoneyAPI:
     async def account_info(self):
         status, response = await self._request("account-info")
 
+        if not status:
+            raise RuntimeError(f"Failed to get YooMoney account info: {response}")
+
         return response['account']
 
     # Получение ссылки на авторизацию

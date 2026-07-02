@@ -30,8 +30,8 @@ def ikb(text: str, data: str = None, url: str = None) -> InlineKeyboardButton:
 async def del_message(message: Message):
     try:
         await message.delete()
-    except:
-        ...
+    except Exception:
+        pass
 
 
 # Умная отправка сообщений (автоотправка сообщения с фото или без)
@@ -68,8 +68,8 @@ async def send_admins(bot: Bot, text: str, keyboard=None, not_me=0):
                     reply_markup=keyboard,
                     disable_web_page_preview=True,
                 )
-        except:
-            ...
+        except Exception as ex:
+            bot_logger.warning(f"Failed to send message to admin {admin}: {ex}")
 
 
 # Уведомление об ошибке

@@ -308,7 +308,7 @@ async def prod_position_add_desc_get(message: Message, bot: Bot, state: FSM, arS
             position_desc = message.text
         else:
             position_desc = "None"
-    except:
+    except Exception:
         return await message.answer(
             "<b>❌ Ошибка синтаксиса HTML.</b>\n"
             "📁 Введите описание для позиции\n"
@@ -487,14 +487,14 @@ async def prod_position_edit_price_get(message: Message, bot: Bot, state: FSM, a
     remover = state_data['here_remover']
 
     if not is_number(message.text):
-        await message.answer(
+        return await message.answer(
             "<b>❌ Данные были введены неверно.</b>\n"
             "📁 Введите цену для позиции",
             reply_markup=position_edit_cancel_finl(position_id, category_id, remover),
         )
 
     if to_number(message.text) > 10_000_000 or to_number(message.text) < 0:
-        await message.answer(
+        return await message.answer(
             "<b>❌ Цена не может быть меньше 0₽ или больше 10 000 000₽.</b>\n"
             "📁 Введите цену для позиции",
             reply_markup=position_edit_cancel_finl(position_id, category_id, remover),
@@ -553,7 +553,7 @@ async def prod_position_edit_desc_get(message: Message, bot: Bot, state: FSM, ar
             position_desc = message.text
         else:
             position_desc = "None"
-    except:
+    except Exception:
         return await message.answer(
             "<b>❌ Ошибка синтаксиса HTML.</b>\n"
             "📁 Введите новое описание для позиции\n"
@@ -780,7 +780,7 @@ async def prod_item_add_finish(call: CallbackQuery, bot: Bot, state: FSM, arSess
 
     try:
         count_items = (await state.get_data())['here_add_item_count']
-    except:
+    except (KeyError, TypeError):
         count_items = 0
 
     await state.clear()
