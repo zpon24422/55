@@ -1,0 +1,6 @@
+settings.ini
+*.db
+__pycache__/
+*.pyc
+*.log
+.env

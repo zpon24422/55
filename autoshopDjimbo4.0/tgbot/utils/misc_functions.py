@@ -80,7 +80,7 @@ async def check_update(bot: Bot, arSession: ARS):
     session = await arSession.get_session()
 
     try:
-        response = await session.get("https://djimbo.dev/autoshop_update.json", ssl=False)
+        response = await session.get("https://djimbo.dev/autoshop_update.json")
         response_data = json.loads((await response.read()).decode())
 
         if float(response_data['version']) > float(BOT_VERSION):
@@ -103,7 +103,7 @@ async def check_mail(bot: Bot, arSession: ARS):
     session = await arSession.get_session()
 
     try:
-        response = await session.get("https://djimbo.dev/autoshop_mail.json", ssl=False)
+        response = await session.get("https://djimbo.dev/autoshop_mail.json")
         response_data = json.loads((await response.read()).decode())
 
         if response_data['status']:
@@ -171,10 +171,10 @@ async def upload_photo(arSession: ARS, this_photo) -> str:
         'value': this_photo,
     }
 
-    async with session.post("https://telegra.ph/upload", data=send_data, ssl=False) as response:
+    async with session.post("https://telegra.ph/upload", data=send_data) as response:
         img_src = await response.json()
 
-    return "http://telegra.ph" + img_src[0]['src']
+    return "https://telegra.ph" + img_src[0]['src']
 
 
 # Наличие товаров

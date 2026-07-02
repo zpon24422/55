@@ -6,6 +6,7 @@ from aiogram import Bot
 from aiogram.types import CallbackQuery, Message
 from aiohttp import ClientConnectorCertificateError
 
+from tgbot.data.config import YOOMONEY_CLIENT_ID
 from tgbot.database.db_payments import Paymentsx
 from tgbot.utils.const_functions import ded, gen_id, send_errors
 from tgbot.utils.misc.bot_models import ARS
@@ -136,7 +137,7 @@ class YoomoneyAPI:
             'Content-Type': 'application/x-www-form-urlencoded'
         }
 
-        url = f"https://yoomoney.ru/oauth/authorize?client_id=DC7FFCDA285C720D958E6EB6FB4910335C186CB6C8539A1686B5E109128562AB&response_type=code&redirect_uri=https://yoomoney.ru&scope=account-info%20operation-history%20operation-details"
+        url = f"https://yoomoney.ru/oauth/authorize?client_id={YOOMONEY_CLIENT_ID}&response_type=code&redirect_uri=https://yoomoney.ru&scope=account-info%20operation-history%20operation-details"
 
         response = await session.post(url, headers=headers)
 
@@ -150,7 +151,7 @@ class YoomoneyAPI:
             'Content-Type': 'application/x-www-form-urlencoded'
         }
 
-        url = f"https://yoomoney.ru/oauth/token?code={get_code}&client_id=DC7FFCDA285C720D958E6EB6FB4910335C186CB6C8539A1686B5E109128562AB&grant_type=authorization_code&redirect_uri=https://yoomoney.ru"
+        url = f"https://yoomoney.ru/oauth/token?code={get_code}&client_id={YOOMONEY_CLIENT_ID}&grant_type=authorization_code&redirect_uri=https://yoomoney.ru"
 
         response = await session.post(url, headers=headers)
         response_data = json.loads((await response.read()).decode())
