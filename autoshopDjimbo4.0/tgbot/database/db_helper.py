@@ -1,4 +1,5 @@
 # - *- coding: utf- 8 - *-
+import contextlib
 import sqlite3
 
 from tgbot.data.config import PATH_DATABASE
@@ -257,3 +258,77 @@ def create_dbx():
                 """)
             )
             print("DB was not found(8/8) | Creating...")
+
+
+################################################################################
+# Базовый класс для работы с таблицами БД
+class BaseStorage:
+    storage_name: str = ""
+    model = None
+    pk_field: str = ""
+
+    @staticmethod
+    @contextlib.contextmanager
+    def _connect():
+        with sqlite3.connect(PATH_DATABASE) as con:
+            con.row_factory = dict_factory
+            yield con
+
+    @classmethod
+    def get(cls, **kwargs):
+        with cls._connect() as con:
+            sql = f"SELECT * FROM {cls.storage_name}"
+            if kwargs:
+                sql, parameters = update_format_where(sql, kwargs)
+                response = con.execute(sql, parameters).fetchone()
+            else:
+                response = con.execute(sql).fetchone()
+            if response is not None:
+                response = cls.model(**response)
+            return response
+
+    @classmethod
+    def gets(cls, **kwargs):
+        with cls._connect() as con:
+            sql = f"SELECT * FROM {cls.storage_name}"
+            if kwargs:
+                sql, parameters = update_format_where(sql, kwargs)
+                response = con.execute(sql, parameters).fetchall()
+            else:
+                response = con.execute(sql).fetchall()
+            if len(response) >= 1:
+                response = [cls.model(**obj) for obj in response]
+            return response
+
+    @classmethod
+    def get_all(cls):
+        with cls._connect() as con:
+            sql = f"SELECT * FROM {cls.storage_name}"
+            response = con.execute(sql).fetchall()
+            if len(response) >= 1:
+                response = [cls.model(**obj) for obj in response]
+            return response
+
+    @classmethod
+    def update(cls, pk_value=None, **kwargs):
+        with cls._connect() as con:
+            sql = f"UPDATE {cls.storage_name} SET"
+            sql, parameters = update_format(sql, kwargs)
+            if pk_value is not None and cls.pk_field:
+                parameters.append(pk_value)
+                con.execute(sql + f"WHERE {cls.pk_field} = ?", parameters)
+            else:
+                con.execute(sql, parameters)
+
+    @classmethod
+    def delete(cls, **kwargs):
+        with cls._connect() as con:
+            sql = f"DELETE FROM {cls.storage_name}"
+            sql, parameters = update_format_where(sql, kwargs)
+            con.execute(sql, parameters)
+
+    @classmethod
+    def clear(cls):
+        with cls._connect() as con:
+            sql = f"DELETE FROM {cls.storage_name}"
+            con.execute(sql)

@@ -81,6 +81,62 @@ async def send_errors(bot: Bot, error_code: int):
     await send_admins(bot, text_error)
 
 
+# Отправка сообщения с фото (с фоллбэком на текст при ошибке)
+async def send_message_with_photo(
+        bot: Bot,
+        user_id: int,
+        text: str,
+        keyboard=None,
+        photo: str = None,
+        log_context: str = "",
+):
+    if photo is not None and photo != "None":
+        try:
+            await bot.send_photo(
+                chat_id=user_id, photo=photo, caption=text, reply_markup=keyboard,
+            )
+        except Exception as ex:
+            bot_logger.warning(f"myError 4388820: {log_context} - {photo}- {ex}")
+            await bot.send_message(
+                chat_id=user_id, text=text, reply_markup=keyboard,
+            )
+    else:
+        await bot.send_message(
+            chat_id=user_id, text=text, reply_markup=keyboard,
+        )
+
+
+# Расчёт статистики по периодам (день/неделя/месяц/всего)
+def calculate_period_stats(items, get_unix_fn, get_amount_fn, get_count_fn, settings) -> dict:
+    amount_all, amount_day, amount_week, amount_month = 0, 0, 0, 0
+    count_all, count_day, count_week, count_month = 0, 0, 0, 0
+
+    for item in items:
+        amount = get_amount_fn(item)
+        count = get_count_fn(item)
+        unix_time = get_unix_fn(item)
+
+        amount_all += amount
+        count_all += count
+
+        if unix_time - settings.misc_profit_day >= 0:
+            amount_day += amount
+            count_day += count
+        if unix_time - settings.misc_profit_week >= 0:
+            amount_week += amount
+            count_week += count
+        if unix_time - settings.misc_profit_month >= 0:
+            amount_month += amount
+            count_month += count
+
+    return {
+        'amount_all': amount_all, 'amount_day': amount_day,
+        'amount_week': amount_week, 'amount_month': amount_month,
+        'count_all': count_all, 'count_day': count_day,
+        'count_week': count_week, 'count_month': count_month,
+    }
+
+
 #################################### ПРОЧЕЕ ####################################
 # Получение даты
 def get_date(full: bool = True) -> str:

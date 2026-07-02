@@ -1,11 +1,9 @@
 # - *- coding: utf- 8 - *-
-import sqlite3
 from typing import Union
 
 from pydantic import BaseModel
 
-from tgbot.data.config import PATH_DATABASE
-from tgbot.database.db_helper import dict_factory, update_format_where, update_format
+from tgbot.database.db_helper import BaseStorage
 from tgbot.utils.const_functions import ded, get_unix
 
 
@@ -27,13 +25,16 @@ class PurchasesModel(BaseModel):
     purchase_unix: int
 
 
-# Работа с категориями
-class Purchasesx:
+# Работа с покупками
+class Purchasesx(BaseStorage):
     storage_name = "storage_purchases"
+    model = PurchasesModel
+    pk_field = "purchase_receipt"
 
     # Добавление записи
-    @staticmethod
+    @classmethod
     def add(
+            cls,
             user_id: int,
             user_balance_before: float,
             user_balance_after: float,
@@ -49,12 +50,10 @@ class Purchasesx:
     ):
         purchase_unix = get_unix()
 
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-
+        with cls._connect() as con:
             con.execute(
                 ded(f"""
-                    INSERT INTO {Purchasesx.storage_name} (
+                    INSERT INTO {cls.storage_name} (
                         user_id,
                         user_balance_before,
                         user_balance_after,
@@ -86,77 +85,3 @@ class Purchasesx:
                     purchase_unix,
                 ],
             )
-
-    # Получение записи
-    @staticmethod
-    def get(**kwargs) -> PurchasesModel:
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"SELECT * FROM {Purchasesx.storage_name}"
-            sql, parameters = update_format_where(sql, kwargs)
-
-            response = con.execute(sql, parameters).fetchone()
-
-            if response is not None:
-                response = PurchasesModel(**response)
-
-            return response
-
-    # Получение записей
-    @staticmethod
-    def gets(**kwargs) -> list[PurchasesModel]:
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"SELECT * FROM {Purchasesx.storage_name}"
-            sql, parameters = update_format_where(sql, kwargs)
-
-            response = con.execute(sql, parameters).fetchall()
-
-            if len(response) >= 1:
-                response = [PurchasesModel(**cache_object) for cache_object in response]
-
-            return response
-
-    # Получение всех записей
-    @staticmethod
-    def get_all() -> list[PurchasesModel]:
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"SELECT * FROM {Purchasesx.storage_name}"
-
-            response = con.execute(sql).fetchall()
-
-            if len(response) >= 1:
-                response = [PurchasesModel(**cache_object) for cache_object in response]
-
-            return response
-
-    # Редактирование записи
-    @staticmethod
-    def update(purchase_receipt, **kwargs):
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"UPDATE {Purchasesx.storage_name} SET"
-            sql, parameters = update_format(sql, kwargs)
-            parameters.append(purchase_receipt)
-
-            con.execute(sql + "WHERE purchase_receipt = ?", parameters)
-
-    # Удаление записи
-    @staticmethod
-    def delete(**kwargs):
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"DELETE FROM {Purchasesx.storage_name}"
-            sql, parameters = update_format_where(sql, kwargs)
-
-            con.execute(sql, parameters)
-
-    # Очистка всех записей
-    @staticmethod
-    def clear():
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"DELETE FROM {Purchasesx.storage_name}"
-
-            con.execute(sql)

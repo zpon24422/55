@@ -16,8 +16,7 @@ from tgbot.database.db_users import Userx, UserModel
 from tgbot.keyboards.inline_admin import profile_search_finl
 from tgbot.keyboards.inline_admin_prod import position_edit_open_finl, category_edit_open_finl, item_delete_finl
 from tgbot.keyboards.inline_user import products_open_finl, user_profile_finl
-from tgbot.utils.const_functions import ded, get_unix, convert_day, convert_date
-from tgbot.utils.misc.bot_logging import bot_logger
+from tgbot.utils.const_functions import ded, get_unix, convert_day, convert_date, send_message_with_photo, calculate_period_stats
 from tgbot.utils.misc.bot_models import ARS
 
 
@@ -69,28 +68,12 @@ async def position_open_user(bot: Bot, user_id: int, position_id: Union[str, int
         {text_desc}
     """)
 
-    if get_position.position_photo != "None":
-        try:
-            await bot.send_photo(
-                chat_id=user_id,
-                photo=get_position.position_photo,
-                caption=send_text,
-                reply_markup=products_open_finl(position_id, get_position.category_id, remover),
-            )
-        except Exception as ex:
-            bot_logger.warning(f"myError 4388820: {position_id} - {get_position.position_photo}- {ex}")
-
-            await bot.send_message(
-                chat_id=user_id,
-                text=send_text,
-                reply_markup=products_open_finl(position_id, get_position.category_id, remover),
-            )
-    else:
-        await bot.send_message(
-            chat_id=user_id,
-            text=send_text,
-            reply_markup=products_open_finl(position_id, get_position.category_id, remover),
-        )
+    await send_message_with_photo(
+        bot, user_id, send_text,
+        keyboard=products_open_finl(position_id, get_position.category_id, remover),
+        photo=get_position.position_photo,
+        log_context=str(position_id),
+    )
 
 
 ################################################################################
@@ -213,8 +196,13 @@ async def position_open_admin(bot: Bot, user_id: int, position_id: Union[str, in
     get_purchases = Purchasesx.gets(purchase_position_id=position_id)
     get_settings = Settingsx.get()
 
-    profit_amount_all, profit_amount_day, profit_amount_week, profit_amount_month = 0, 0, 0, 0
-    profit_count_all, profit_count_day, profit_count_week, profit_count_month = 0, 0, 0, 0
+    profit = calculate_period_stats(
+        get_purchases,
+        lambda p: p.purchase_unix,
+        lambda p: p.purchase_price,
+        lambda p: p.purchase_count,
+        get_settings,
+    )
 
     position_desc = "<code>Отсутствует ❌</code>"
     position_photo_text = "<code>Отсутствует ❌</code>"
@@ -227,20 +215,6 @@ async def position_open_admin(bot: Bot, user_id: int, position_id: Union[str, in
     if get_position.position_desc != "None":
         position_desc = f"{get_position.position_desc}"
 
-    for purchase in get_purchases:
-        profit_amount_all += purchase.purchase_price
-        profit_count_all += purchase.purchase_count
-
-        if purchase.purchase_unix - get_settings.misc_profit_day >= 0:
-            profit_amount_day += purchase.purchase_price
-            profit_count_day += purchase.purchase_count
-        if purchase.purchase_unix - get_settings.misc_profit_week >= 0:
-            profit_amount_week += purchase.purchase_price
-            profit_count_week += purchase.purchase_count
-        if purchase.purchase_unix - get_settings.misc_profit_month >= 0:
-            profit_amount_month += purchase.purchase_price
-            profit_count_month += purchase.purchase_count
-
     send_text = ded(f"""
         <b>📁 Редактирование позиции</b>
         ➖➖➖➖➖➖➖➖➖➖
@@ -252,34 +226,18 @@ async def position_open_admin(bot: Bot, user_id: int, position_id: Union[str, in
         ▪️ Изображение: {position_photo_text}
         ▪️ Описание: {position_desc}
 
-        💸 Продаж за День: <code>{profit_count_day}шт</code> - <code>{profit_amount_day}₽</code>
-        💸 Продаж за Неделю: <code>{profit_count_week}шт</code> - <code>{profit_amount_week}₽</code>
-        💸 Продаж за Месяц: <code>{profit_count_month}шт</code> - <code>{profit_amount_month}₽</code>
-        💸 Продаж за Всё время: <code>{profit_count_all}шт</code> - <code>{profit_amount_all}₽</code>
+        💸 Продаж за День: <code>{profit['count_day']}шт</code> - <code>{profit['amount_day']}₽</code>
+        💸 Продаж за Неделю: <code>{profit['count_week']}шт</code> - <code>{profit['amount_week']}₽</code>
+        💸 Продаж за Месяц: <code>{profit['count_month']}шт</code> - <code>{profit['amount_month']}₽</code>
+        💸 Продаж за Всё время: <code>{profit['count_all']}шт</code> - <code>{profit['amount_all']}₽</code>
     """)
 
-    if position_photo is not None:
-        try:
-            await bot.send_photo(
-                chat_id=user_id,
-                photo=position_photo,
-                caption=send_text,
-                reply_markup=position_edit_open_finl(position_id, get_position.category_id, 0),
-            )
-        except Exception as ex:
-            bot_logger.warning(f"myError 4388820: {position_id} - {position_photo}- {ex}")
-
-            await bot.send_message(
-                chat_id=user_id,
-                text=send_text,
-                reply_markup=position_edit_open_finl(position_id, get_position.category_id, 0),
-            )
-    else:
-        await bot.send_message(
-            chat_id=user_id,
-            text=send_text,
-            reply_markup=position_edit_open_finl(position_id, get_position.category_id, 0),
-        )
+    await send_message_with_photo(
+        bot, user_id, send_text,
+        keyboard=position_edit_open_finl(position_id, get_position.category_id, 0),
+        photo=position_photo,
+        log_context=str(position_id),
+    )
 
 
 # Открытие товара админом
@@ -307,11 +265,7 @@ async def item_open_admin(bot: Bot, user_id: int, item_id: Union[str, int], remo
 
 # Статистика бота
 def get_statistics() -> str:
-    refill_amount_all, refill_amount_day, refill_amount_week, refill_amount_month = 0, 0, 0, 0
-    refill_count_all, refill_count_day, refill_count_week, refill_count_month = 0, 0, 0, 0
-    profit_amount_all, profit_amount_day, profit_amount_week, profit_amount_month = 0, 0, 0, 0
-    profit_count_all, profit_count_day, profit_count_week, profit_count_month = 0, 0, 0, 0
-    users_all, users_day, users_week, users_month, users_money_have, users_money_give = 0, 0, 0, 0, 0, 0
+    users_money_have, users_money_give = 0, 0
 
     get_categories = Categoryx.get_all()
     get_positions = Positionx.get_all()
@@ -322,47 +276,36 @@ def get_statistics() -> str:
     get_settings = Settingsx.get()
 
     # Покупки
-    for purchase in get_purchases:
-        profit_amount_all += purchase.purchase_price
-        profit_count_all += purchase.purchase_count
-
-        if purchase.purchase_unix - get_settings.misc_profit_day >= 0:
-            profit_amount_day += purchase.purchase_price
-            profit_count_day += purchase.purchase_count
-        if purchase.purchase_unix - get_settings.misc_profit_week >= 0:
-            profit_amount_week += purchase.purchase_price
-            profit_count_week += purchase.purchase_count
-        if purchase.purchase_unix - get_settings.misc_profit_month >= 0:
-            profit_amount_month += purchase.purchase_price
-            profit_count_month += purchase.purchase_count
+    profit = calculate_period_stats(
+        get_purchases,
+        lambda p: p.purchase_unix,
+        lambda p: p.purchase_price,
+        lambda p: p.purchase_count,
+        get_settings,
+    )
 
     # Пополнения
-    for refill in get_refill:
-        refill_amount_all += refill.refill_amount
-        refill_count_all += 1
+    refill = calculate_period_stats(
+        get_refill,
+        lambda r: r.refill_unix,
+        lambda r: r.refill_amount,
+        lambda r: 1,
+        get_settings,
+    )
 
-        if refill.refill_unix - get_settings.misc_profit_day >= 0:
-            refill_amount_day += refill.refill_amount
-            refill_count_day += 1
-        if refill.refill_unix - get_settings.misc_profit_week >= 0:
-            refill_amount_week += refill.refill_amount
-            refill_count_week += 1
-        if refill.refill_unix - get_settings.misc_profit_month >= 0:
-            refill_amount_month += refill.refill_amount
-            refill_count_month += 1
+    # Пользователи
+    users = calculate_period_stats(
+        get_users,
+        lambda u: u.user_unix,
+        lambda u: 0,
+        lambda u: 1,
+        get_settings,
+    )
 
-    # Пользователи и средства
+    # Средства
     for user in get_users:
         users_money_have += user.user_balance
         users_money_give += user.user_give
-        users_all += 1
-
-        if user.user_unix - get_settings.misc_profit_day >= 0:
-            users_day += 1
-        if user.user_unix - get_settings.misc_profit_week >= 0:
-            users_week += 1
-        if user.user_unix - get_settings.misc_profit_month >= 0:
-            users_month += 1
 
     # Даты обновления статистики
     all_days = [
@@ -390,23 +333,23 @@ def get_statistics() -> str:
         <b>📊 СТАТИСТИКА БОТА</b>
         ➖➖➖➖➖➖➖➖➖➖
         <b>👤 Пользователи</b>
-        ┣ Юзеров за День: <code>{users_day}</code>
-        ┣ Юзеров за Неделю: <code>{users_week}</code>
-        ┣ Юзеров за Месяц: <code>{users_month}</code>
-        ┗ Юзеров за Всё время: <code>{users_all}</code>
+        ┣ Юзеров за День: <code>{users['count_day']}</code>
+        ┣ Юзеров за Неделю: <code>{users['count_week']}</code>
+        ┣ Юзеров за Месяц: <code>{users['count_month']}</code>
+        ┗ Юзеров за Всё время: <code>{users['count_all']}</code>
 
         <b>💰 Средства</b>
         ┣‒ Продажи (кол-во, сумма)
-        ┣ За День: <code>{profit_count_day}шт</code> - <code>{profit_amount_day}₽</code>
-        ┣ За Неделю: <code>{profit_count_week}шт</code> - <code>{profit_amount_week}₽</code>
-        ┣ За Месяц: <code>{profit_count_month}шт</code> - <code>{profit_amount_month}₽</code>
-        ┣ За Всё время: <code>{profit_count_all}шт</code> - <code>{profit_amount_all}₽</code>
+        ┣ За День: <code>{profit['count_day']}шт</code> - <code>{profit['amount_day']}₽</code>
+        ┣ За Неделю: <code>{profit['count_week']}шт</code> - <code>{profit['amount_week']}₽</code>
+        ┣ За Месяц: <code>{profit['count_month']}шт</code> - <code>{profit['amount_month']}₽</code>
+        ┣ За Всё время: <code>{profit['count_all']}шт</code> - <code>{profit['amount_all']}₽</code>
         ┃
         ┣‒ Пополнения (кол-во, сумма)
-        ┣ За День: <code>{refill_count_day}шт</code> - <code>{refill_amount_day}₽</code>
-        ┣ За Неделю: <code>{refill_count_week}шт</code> - <code>{refill_amount_week}₽</code>
-        ┣ За Месяц: <code>{refill_count_month}шт</code> - <code>{refill_amount_month}₽</code>
-        ┣ За Всё время: <code>{refill_count_all}шт</code> - <code>{refill_amount_all}₽</code>
+        ┣ За День: <code>{refill['count_day']}шт</code> - <code>{refill['amount_day']}₽</code>
+        ┣ За Неделю: <code>{refill['count_week']}шт</code> - <code>{refill['amount_week']}₽</code>
+        ┣ За Месяц: <code>{refill['count_month']}шт</code> - <code>{refill['amount_month']}₽</code>
+        ┣ За Всё время: <code>{refill['count_all']}шт</code> - <code>{refill['amount_all']}₽</code>
         ┃
         ┣‒ Остальные
         ┣ Средств выдано: <code>{users_money_give}₽</code>
