@@ -1,10 +1,7 @@
 # - *- coding: utf- 8 - *-
-import sqlite3
-
 from pydantic import BaseModel
 
-from tgbot.data.config import PATH_DATABASE
-from tgbot.database.db_helper import dict_factory, update_format_where, update_format
+from tgbot.database.db_helper import BaseStorage
 from tgbot.utils.const_functions import get_unix, ded
 
 
@@ -21,12 +18,15 @@ class UserModel(BaseModel):
 
 
 # Работа с юзером
-class Userx:
+class Userx(BaseStorage):
     storage_name = "storage_users"
+    model = UserModel
+    pk_field = "user_id"
 
     # Добавление записи
-    @staticmethod
+    @classmethod
     def add(
+            cls,
             user_id: int,
             user_login: str,
             user_name: str,
@@ -36,12 +36,10 @@ class Userx:
         user_give = 0
         user_unix = get_unix()
 
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-
+        with cls._connect() as con:
             con.execute(
                 ded(f"""
-                    INSERT INTO {Userx.storage_name} (
+                    INSERT INTO {cls.storage_name} (
                         user_id,
                         user_login,
                         user_name,
@@ -61,77 +59,3 @@ class Userx:
                     user_unix,
                 ],
             )
-
-    # Получение записи
-    @staticmethod
-    def get(**kwargs) -> UserModel:
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"SELECT * FROM {Userx.storage_name}"
-            sql, parameters = update_format_where(sql, kwargs)
-
-            response = con.execute(sql, parameters).fetchone()
-
-            if response is not None:
-                response = UserModel(**response)
-
-            return response
-
-    # Получение записей
-    @staticmethod
-    def gets(**kwargs) -> list[UserModel]:
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"SELECT * FROM {Userx.storage_name}"
-            sql, parameters = update_format_where(sql, kwargs)
-
-            response = con.execute(sql, parameters).fetchall()
-
-            if len(response) >= 1:
-                response = [UserModel(**cache_object) for cache_object in response]
-
-            return response
-
-    # Получение всех записей
-    @staticmethod
-    def get_all() -> list[UserModel]:
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"SELECT * FROM {Userx.storage_name}"
-
-            response = con.execute(sql).fetchall()
-
-            if len(response) >= 1:
-                response = [UserModel(**cache_object) for cache_object in response]
-
-            return response
-
-    # Редактирование записи
-    @staticmethod
-    def update(user_id, **kwargs):
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"UPDATE {Userx.storage_name} SET"
-            sql, parameters = update_format(sql, kwargs)
-            parameters.append(user_id)
-
-            con.execute(sql + "WHERE user_id = ?", parameters)
-
-    # Удаление записи
-    @staticmethod
-    def delete(**kwargs):
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"DELETE FROM {Userx.storage_name}"
-            sql, parameters = update_format_where(sql, kwargs)
-
-            con.execute(sql, parameters)
-
-    # Очистка всех записей
-    @staticmethod
-    def clear():
-        with sqlite3.connect(PATH_DATABASE) as con:
-            con.row_factory = dict_factory
-            sql = f"DELETE FROM {Userx.storage_name}"
-
-            con.execute(sql)
